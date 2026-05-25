@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测测你的植物人格</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        leaf: { 50: '#f2f7f2', 100: '#e0efe0', 200: '#c2dfc2', 300: '#95c895', 400: '#6aad6a', 500: '#4a914a', 600: '#3a753a', 700: '#2f5e2f', 800: '#284b28', 900: '#223e22' }
+      }
+    }
+  }
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+* { font-family: 'Noto Sans SC', system-ui, sans-serif; }
+body { background: #f9fbf7; }
+.fade-in { animation: fadeIn 0.5s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.progress-dot { transition: all 0.4s ease; }
+.option-btn { transition: all 0.2s ease; }
+.option-btn:hover { transform: translateX(4px); }
+.result-section h3 { color: #3a753a; font-size: 1.1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+.result-section p { color: #444; line-height: 1.85; margin-bottom: 0.75rem; }
+.result-section ul { list-style: none; padding-left: 0; }
+.result-section ul li { padding: 0.25rem 0 0.25rem 1.25rem; position: relative; color: #555; }
+.result-section ul li::before { content: '·'; position: absolute; left: 0.25rem; color: #6aad6a; font-weight: bold; }
+.scrollbar-thin::-webkit-scrollbar { width: 4px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #c2dfc2; border-radius: 4px; }
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+<div id="app" class="w-full max-w-xl mx-auto">
+
+  <!-- 封面 -->
+  <div id="screen-intro" class="fade-in text-center px-4">
+    <div class="text-5xl mb-6">🌿</div>
+    <h1 class="text-2xl font-bold text-leaf-800 mb-3">测测你的「植物人格」</h1>
+    <p class="text-leaf-600 text-sm mb-8 leading-relaxed">
+      你的饮食偏好里，藏着你最近的生活状态。<br>
+      饮食、情绪、身体状态、生活节奏，很多时候是连在一起的。
+    </p>
+    <div class="bg-white rounded-2xl shadow-sm border border-leaf-100 p-6 text-left text-sm text-gray-600 leading-relaxed mb-8">
+      <p class="font-medium text-leaf-700 mb-3">📋 测试说明</p>
+      <p>这个测试不是医学诊断，也不是健康评估。它更像是一份<span class="text-leaf-600 font-medium">「植物生活方式观察」</span>，帮助你看看：</p>
+      <ul class="mt-2 space-y-1 text-gray-500">
+        <li>· 你最近处于怎样的生活状态</li>
+        <li>· 你的身体为什么会被某些食物吸引</li>
+        <li>· 你的情绪与饮食之间有什么关系</li>
+        <li>· 哪一种植物能量更适合现在的你</li>
+      </ul>
+      <p class="mt-4 text-leaf-600 font-medium">请根据"最近一个月最真实的自己"进行作答。不要选择"应该怎样"，请选择"你真实会怎样"。</p>
+    </div>
+    <button onclick="startTest()" class="bg-leaf-500 hover:bg-leaf-600 text-white px-10 py-3.5 rounded-full text-lg font-medium tracking-wide shadow-md hover:shadow-lg transition-all">
+      开始测试 →
+    </button>
+    <p class="text-xs text-gray-400 mt-5">共 8 题 · 约需 3 分钟</p>
+  </div>
+
+  <!-- 题目区 -->
+  <div id="screen-quiz" class="hidden fade-in">
+    <div class="flex items-center gap-2 mb-6">
+      <span id="q-num" class="text-leaf-500 font-bold text-sm">1/8</span>
+      <div class="flex-1 h-1.5 bg-leaf-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-leaf-400 rounded-full transition-all duration-400" style="width:12.5%"></div>
+      </div>
+    </div>
+    <div id="q-text" class="text-lg font-medium text-gray-800 mb-6 leading-relaxed"></div>
+    <div id="q-options" class="space-y-3"></div>
+    <div class="flex justify-between mt-8">
+      <button id="btn-prev" onclick="prevQuestion()" class="text-leaf-500 hover:text-leaf-700 text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed" disabled>← 上一题</button>
+      <span class="text-xs text-gray-400 self-center" id="progress-text"></span>
+      <span></span>
+    </div>
+  </div>
+
+  <!-- 结果区 -->
+  <div id="screen-result" class="hidden fade-in">
+    <div class="bg-white rounded-2xl shadow-sm border border-leaf-100 overflow-hidden">
+      <div id="result-header" class="p-8 text-center"></div>
+      <div id="result-body" class="px-8 pb-8 result-section text-sm max-h-[60vh] overflow-y-auto scrollbar-thin"></div>
+    </div>
+    <div class="text-center mt-6 space-y-3">
+      <button onclick="restartTest()" class="bg-leaf-500 hover:bg-leaf-600 text-white px-8 py-3 rounded-full text-sm font-medium shadow-md hover:shadow-lg transition-all">重新测试</button>
+      <p class="text-xs text-gray-400">植物人格并非固定性格，它会随着你的生活状态变化而改变。</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== 数据定义 =====
+const questions = [
+  {
+    text: '如果最近压力很大，你更容易出现哪种情况？',
+    options: [
+      { letter: 'A', text: '继续硬撑，忙到忘记吃饭' },
+      { letter: 'B', text: '特别想喝奶茶或吃甜食' },
+      { letter: 'C', text: '整个人没精神，只想躺着' },
+      { letter: 'D', text: '特别想吃辣的、重口味的东西' },
+      { letter: 'E', text: '会主动调整状态，不想让自己太失衡' },
+      { letter: 'F', text: '想暂时远离人群，一个人待着' }
+    ]
+  },
+  {
+    text: '你通常会在什么情况下特别想吃东西？',
+    options: [
+      { letter: 'A', text: '工作停不下来时' },
+      { letter: 'B', text: '情绪低落时' },
+      { letter: 'C', text: '很累很疲惫时' },
+      { letter: 'D', text: '无聊或需要刺激时' },
+      { letter: 'E', text: '想让自己状态更好时' },
+      { letter: 'F', text: '想获得一点轻松感时' }
+    ]
+  },
+  {
+    text: '下面哪句话最像最近的你？',
+    options: [
+      { letter: 'A', text: '"先撑过去再说。"' },
+      { letter: 'B', text: '"吃点东西会舒服一点。"' },
+      { letter: 'C', text: '"我总觉得自己电量不足。"' },
+      { letter: 'D', text: '"生活太平淡会让我烦躁。"' },
+      { letter: 'E', text: '"我会关注自己的身体状态。"' },
+      { letter: 'F', text: '"我不喜欢太强的控制感。"' }
+    ]
+  },
+  {
+    text: '你理想中的一顿饭更像：',
+    options: [
+      { letter: 'A', text: '快速解决，效率第一' },
+      { letter: 'B', text: '能安慰情绪' },
+      { letter: 'C', text: '热乎乎、有恢复感' },
+      { letter: 'D', text: '味道强烈、很过瘾' },
+      { letter: 'E', text: '清爽平衡、有营养' },
+      { letter: 'F', text: '自然轻松、没有压力' }
+    ]
+  },
+  {
+    text: '最近你最明显的身体信号是什么？',
+    options: [
+      { letter: 'A', text: '长期紧绷、肩颈很累' },
+      { letter: 'B', text: '总想喝奶茶或吃零食' },
+      { letter: 'C', text: '睡再多也觉得疲惫' },
+      { letter: 'D', text: '容易烦躁、停不下来' },
+      { letter: 'E', text: '偶尔失衡但还能调整回来' },
+      { letter: 'F', text: '容易精神疲惫，需要独处' }
+    ]
+  },
+  {
+    text: '如果给最近的自己一个关键词，你会选：',
+    options: [
+      { letter: 'A', text: '硬撑' },
+      { letter: 'B', text: '情绪化' },
+      { letter: 'C', text: '低电量' },
+      { letter: 'D', text: '刺激感' },
+      { letter: 'E', text: '平衡' },
+      { letter: 'F', text: '松一口气' }
+    ]
+  },
+  {
+    text: '你更容易被哪种食物吸引？',
+    options: [
+      { letter: 'A', text: '咖啡、能量饮料' },
+      { letter: 'B', text: '甜品、奶茶' },
+      { letter: 'C', text: '热汤、主食类食物' },
+      { letter: 'D', text: '火锅、炸物、重辣' },
+      { letter: 'E', text: '沙拉、水果、轻食' },
+      { letter: 'F', text: '茶饮、简单自然的食物' }
+    ]
+  },
+  {
+    text: '你希望自己变成什么状态？',
+    options: [
+      { letter: 'A', text: '不要总靠意志力活着' },
+      { letter: 'B', text: '情绪稳定一点' },
+      { letter: 'C', text: '更有生命力' },
+      { letter: 'D', text: '慢下来也不会焦虑' },
+      { letter: 'E', text: '更持续地照顾身体' },
+      { letter: 'F', text: '更轻松自由一点' }
+    ]
+  }
+];
+
+const results = {
+  A: {
+    emoji: '🌵', title: '仙人掌人格', subtitle: '高运转生活型',
+    color: '#8b9a6b',
+    summary: '你的生活节奏通常很难真正慢下来。你习惯把事情一件接着一件安排好，也习惯让自己始终处在"推进中"的状态里。久而久之，你会慢慢适应一种长期高运转的生活方式。',
+    sections: [
+      { title: '你的饮食模式', content: '你天然更偏向能够快速提供能量感的食物——咖啡、重口味饮食、高糖、高油或者能够快速带来满足感的食物。很多时候你选择它们，并不是因为特别爱吃，而是因为这些食物更符合你现在的生活速度。对你来说，吃饭很多时候不是一件需要慢慢感受的事情，更像是"补充状态"：边工作边吃饭、长时间忘记吃东西、吃饭速度很快、靠咖啡维持清醒、用外卖解决大部分饮食。' },
+      { title: '身体信号', content: '长期处在这种节奏里，身体会慢慢开始进入一种持续消耗状态。你可能会发现自己越来越依赖刺激感才能维持状态，以前简单休息一下就能恢复，现在却觉得恢复速度越来越慢。这并不是身体突然变差了，而是长期高运转之后，身体开始更需要稳定恢复。' },
+      { title: '🌿 生活方式指南', content: '对仙人掌人格来说，最重要的并不是突然让自己彻底慢下来，而是降低生活里的"持续刺激感"。可以从饮食节奏开始：给自己留完整的吃饭时间、减少长时间空腹、不再边工作边吃饭、降低对高刺激饮食的依赖。' },
+      { title: '🌿 适合你的植物能量', content: '深绿色植物、牛油果、坚果、原型碳水、紫苏、温和植物茶饮。它们不会让身体突然兴奋起来，但会提供一种持续、稳定的能量状态。身体会慢慢从"持续消耗"回到一种更平稳的状态。' }
+    ]
+  },
+  B: {
+    emoji: '🍌', title: '香蕉人格', subtitle: '安慰感饮食型',
+    color: '#e8b84b',
+    summary: '你很容易把"吃东西"变成一种生活里的放松时刻。很多时候你并不一定是真的饿了，而是会在忙完一天之后，下意识想吃点甜的、软的、热的，或者能够快速带来满足感的东西。它更像是一种"终于可以轻松一下"的感觉。',
+    sections: [
+      { title: '你的饮食模式', content: '香蕉人格的人通常很重视生活里的舒适感与满足感。你不会特别喜欢过度克制、过度控制型的生活方式，更希望饮食是一件"让人开心"的事情，所以会天然偏向有幸福感的食物、能快速满足味觉的食物、吃完会觉得"被治愈"的食物。尤其在忙碌、疲惫或者生活节奏比较紧的时候，更容易依赖这种"即时满足感"。' },
+      { title: '身体信号', content: '长期依赖高糖、高刺激、高满足感饮食，身体会慢慢开始习惯"快速快乐"。于是你会发现，自己越来越容易情绪化点单、想吃重口味、对高糖饮食依赖感变强、吃完满足很短暂、很快又重新想吃东西。因为高刺激饮食带来的满足感，通常持续时间并不会太久。' },
+      { title: '🌿 生活方式指南', content: '对香蕉人格来说，最重要的并不是突然开始严格控制饮食——越是强控制，反而越容易出现"报复性满足"。真正适合你的方式是降低生活里的"高刺激满足"，从很小的饮食节奏开始：不再长期空腹、减少"随便吃点"、给自己更稳定的正餐、降低高糖饮食频率。' },
+      { title: '🌿 适合你的植物能量', content: '燕麦、坚果、豆类、蓝莓、植物酸奶、温和植物茶饮。它们不会像高糖饮食那样瞬间刺激味觉，但会提供一种持续、稳定的舒适感。当身体拥有更稳定的能量来源之后，对"快速满足"的依赖会慢慢下降。' }
+    ]
+  },
+  C: {
+    emoji: '🍄', title: '蘑菇人格', subtitle: '夜间恢复型',
+    color: '#b8a08a',
+    summary: '你很容易在白天一直保持"在线状态"。白天的节奏不一定特别快，但生活里的信息、工作、社交、消息会持续占据你的注意力。久而久之，你会慢慢进入一种"白天一直在消耗，晚上才真正属于自己"的生活节奏。',
+    sections: [
+      { title: '你的生活节奏', content: '很多蘑菇人格的人都会特别依赖夜晚。明明白天已经很累了，但到了晚上反而不想太早睡。你可能会刷视频、点外卖、看内容、吃点东西。因为白天几乎没有真正属于自己的缓冲感，所以到了晚上身体会下意识想把"放松时间"延长一点。这不是单纯的熬夜，而是一种"补偿自己的时间"。' },
+      { title: '身体信号', content: '长期下来身体会慢慢进入"恢复节奏被打乱"的状态：睡眠越来越浅、白天更依赖咖啡、晚上越来越难早睡、饮食节奏越来越靠后、身体总有一种恢复不过来的感觉。身体真正需要的并不只是"休息时间"，而是稳定的恢复节奏。' },
+      { title: '🌿 生活方式指南', content: '对蘑菇人格来说，最重要的不是强迫自己早睡，而是让恢复感提前出现。很多蘑菇人格的人白天会长期保持信息输入状态——一边吃饭一边刷手机、长时间接收内容、工作间隙继续看信息、晚上靠刷视频放松。你可以开始慢慢调整：给自己完整吃饭时间、晚上减少边刷边吃、白天留一点真正空白的时间、减少睡前高刺激内容输入。' },
+      { title: '🌿 适合你的植物能量', content: '菌菇类、深绿色植物、原型碳水、植物蛋白、温和植物茶饮。它们不会让身体突然兴奋，但会帮助身体慢慢建立一种更平稳的恢复节奏。身体会慢慢从"越晚越清醒"回到一种更稳定的状态。' }
+    ]
+  },
+  D: {
+    emoji: '🌶️', title: '辣椒人格', subtitle: '高刺激生活型',
+    color: '#d4684a',
+    summary: '你很难适应太平淡的生活。你会天然偏向那些更有味道、更有变化感、更容易让人"立刻有感觉"的东西。你喜欢重口味饮食，也喜欢生活里一直有一点热闹感、兴奋感和新鲜感。太规律、太平稳、"养生式"的生活，反而让人觉得有些无聊。',
+    sections: [
+      { title: '你的生活节奏', content: '很多辣椒人格的人都会很容易偏向高刺激型生活方式。你可能会喜欢辛辣食物、冰饮、咖啡、奶茶，也会习惯在压力大或者状态低的时候，通过"吃点重口味"让自己重新有精神。你吃的并不只是食物，而是一种"立刻活过来"的感觉。你天然不太喜欢"太淡"的生活，因为生活一旦缺少刺激感，身体就会开始主动寻找新的兴奋来源。' },
+      { title: '身体信号', content: '长期依赖高刺激生活之后，身体也会慢慢形成惯性：越累越想吃重口味、越忙越依赖咖啡、情绪低的时候特别想吃点"狠的"、明明已经很晚大脑还是停不下来。很多辣椒人格的人会误以为自己"精力很好"，但实际上只是已经习惯了让身体一直处在比较兴奋的节奏里。' },
+      { title: '🌿 生活方式指南', content: '对辣椒人格来说，最重要的不是彻底戒掉刺激——因为你本身就不是特别适合完全低欲望型生活的人。真正适合你的是建立一种有节奏感的刺激：减少长期空腹、降低连续重口味饮食频率、减少熬夜后的高刺激宵夜、让身体拥有更稳定的能量来源。' },
+      { title: '🌿 适合你的植物能量', content: '豆类、深绿色植物、原型碳水、植物蛋白、温和植物茶饮。它们不会让身体瞬间兴奋，但会帮助能量慢慢变得更稳定。身体会慢慢从"不断追求刺激"回到一种更稳定、有持续能量的状态。' }
+    ]
+  },
+  E: {
+    emoji: '🥑', title: '牛油果人格', subtitle: '精致健康型',
+    color: '#7a9b5a',
+    summary: '你很关注自己的生活状态。你会在意吃进去的东西，也会在意它最终会不会反馈到身体上。相比"随便吃点"，你更希望饮食是一种能够让自己保持轻盈、稳定和舒服的生活方式。',
+    sections: [
+      { title: '你的生活节奏', content: '很多牛油果人格的人会天然对健康生活感兴趣，习惯看配料表、关注成分、收藏健康餐厅，或者愿意尝试新的植物饮食方式。你希望自己的生活是有秩序感的，甚至会不自觉地去优化作息、饮食和身体状态。这种特质其实很好，因为你比很多人更早开始认真对待自己的身体。' },
+      { title: '需要注意的', content: '但牛油果人格的人也很容易慢慢进入一种"持续优化"的生活状态。很多时候你的状态其实已经不错了，但还是会下意识觉得"是不是还能再健康一点"？久而久之，健康本身可能也会慢慢变成一种需要维持的任务，而非自然的享受。' },
+      { title: '🌿 生活方式指南', content: '对你来说，真正重要的不是继续追求"完美健康"，而是建立一种可以长期持续、不需要过度紧绷的生活方式。让身体回到平衡里，比不断优化更重要。规律吃饭、稳定作息、减少过度刺激饮食，以及建立一种不会让自己长期紧绷的生活节奏。' },
+      { title: '🌿 适合你的植物能量', content: '牛油果、坚果、深绿色植物、豆类、原型碳水。它们不会带来特别强烈的刺激感，但会更偏向提供一种稳定、温和、长期可持续的能量状态。身体会慢慢从"不断优化"回到一种真正轻盈、自然的生活状态。' }
+    ]
+  },
+  F: {
+    emoji: '🌿', title: '薄荷人格', subtitle: '低负担生活型',
+    color: '#6aad8a',
+    summary: '你不太喜欢"太重"的生活。你会天然偏向那些让身体感觉轻一点、舒服一点、没有太多负担的东西。相比高刺激、高消耗或者特别浓烈的生活方式，你更喜欢一种比较安静、平缓、留有空间感的节奏。',
+    sections: [
+      { title: '你的生活节奏', content: '很多薄荷人格的人并不是刻意养生，而是身体不喜欢太"重"。你会很在意"状态感"：熬夜之后恢复很慢、连续外食会觉得身体变沉、长时间社交之后很疲惫、高糖高油之后状态会变钝、节奏太快时会很想"躲开一点"。所以相比一直向外消耗，你会更希望生活能够留一点呼吸感。' },
+      { title: '需要注意的', content: '但薄荷人格的人也很容易慢慢进入另一种状态——因为长期偏向"减少消耗"，你会越来越习惯待在低刺激环境里。你可能会越来越喜欢宅着、越来越不喜欢高密度社交。这并不是懒，而是身体会天然偏向更低耗能的节奏。但长期停留在这种状态里，生活也会慢慢缺少一点流动感和活力。' },
+      { title: '🌿 生活方式指南', content: '对你来说，真正重要的不是一味降低刺激，而是建立一种温和、稳定但有流动感的生活状态。让饮食更规律一点、让身体多一点稳定运动、减少长期待在室内的时间、慢慢建立更有节奏感的生活方式。你不需要逼自己突然变得特别高效特别外向，只需要让生活的能量开始温和地流动起来。' },
+      { title: '🌿 适合你的植物能量', content: '薄荷、深绿色植物、豆类、原型碳水、温和植物茶饮。它们不会带来强烈刺激，但会帮助身体慢慢建立一种更轻盈、更稳定的能量循环。身体会慢慢从"低耗能生活"回到一种真正轻盈、有生命力的状态。' }
+    ]
+  }
+};
+
+// ===== 状态 =====
+let currentQ = 0;
+let answers = {};
+
+// ===== 函数 =====
+function startTest() {
+  currentQ = 0;
+  answers = {};
+  document.getElementById('screen-intro').classList.add('hidden');
+  document.getElementById('screen-result').classList.add('hidden');
+  document.getElementById('screen-quiz').classList.remove('hidden');
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('q-num').textContent = (currentQ + 1) + '/8';
+  document.getElementById('progress-bar').style.width = ((currentQ + 1) / 8 * 100) + '%';
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('progress-text').textContent = (currentQ + 1) + ' / 8';
+
+  const btnPrev = document.getElementById('btn-prev');
+  btnPrev.disabled = currentQ === 0;
+
+  let html = '';
+  q.options.forEach(opt => {
+    const selected = answers[currentQ] === opt.letter;
+    html += `
+      <div onclick="selectAnswer('${opt.letter}')" class="option-btn bg-white border-2 rounded-xl px-5 py-4 cursor-pointer flex items-center gap-4 ${selected ? 'border-leaf-400 bg-leaf-50 shadow-sm' : 'border-gray-100 hover:border-leaf-200 hover:bg-leaf-50/50'}">
+        <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${selected ? 'bg-leaf-500 text-white' : 'bg-leaf-100 text-leaf-600'}">${opt.letter}</span>
+        <span class="text-sm text-gray-700">${opt.text}</span>
+      </div>`;
+  });
+  document.getElementById('q-options').innerHTML = html;
+}
+
+function selectAnswer(letter) {
+  answers[currentQ] = letter;
+  renderQuestion();
+  // 自动跳下一题
+  setTimeout(() => {
+    if (currentQ < 7) {
+      currentQ++;
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }, 300);
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    renderQuestion();
+  }
+}
+
+function calcResult() {
+  const counts = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+  Object.values(answers).forEach(a => { if (a) counts[a]++; });
+  let maxLetter = 'A';
+  let maxCount = 0;
+  Object.entries(counts).forEach(([k, v]) => {
+    if (v > maxCount) { maxCount = v; maxLetter = k; }
+  });
+  return maxLetter;
+}
+
+function showResult() {
+  const key = calcResult();
+  const r = results[key];
+  document.getElementById('screen-quiz').classList.add('hidden');
+  document.getElementById('screen-result').classList.remove('hidden');
+
+  let headerHTML = `
+    <div class="text-6xl mb-4">${r.emoji}</div>
+    <h2 class="text-2xl font-bold mb-1" style="color:${r.color}">${r.title}</h2>
+    <p class="text-sm text-gray-500">${r.subtitle}</p>`;
+
+  // 迷你条形图：显示各选项分布
+  const counts = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+  Object.values(answers).forEach(a => { if (a) counts[a]++; });
+  const labels = { A: '仙人掌', B: '香蕉', C: '蘑菇', D: '辣椒', E: '牛油果', F: '薄荷' };
+  const colors = { A: '#8b9a6b', B: '#e8b84b', C: '#b8a08a', D: '#d4684a', E: '#7a9b5a', F: '#6aad8a' };
+  let barsHTML = '<div class="mt-5 space-y-1.5">';
+  Object.entries(counts).forEach(([k, v]) => {
+    const pct = Math.round(v / 8 * 100);
+    barsHTML += `
+      <div class="flex items-center gap-2 text-xs">
+        <span class="w-12 text-right text-gray-500">${labels[k]}</span>
+        <div class="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all duration-700" style="width:${pct}%;background:${colors[k]}"></div>
+        </div>
+        <span class="w-6 text-gray-400">${v}</span>
+      </div>`;
+  });
+  barsHTML += '</div>';
+  headerHTML += barsHTML;
+
+  document.getElementById('result-header').innerHTML = headerHTML;
+
+  let bodyHTML = `<p class="text-gray-600 leading-relaxed mb-4">${r.summary}</p>`;
+  r.sections.forEach(s => {
+    bodyHTML += `<h3>${s.title}</h3><p>${s.content}</p>`;
+  });
+  bodyHTML += `
+    <div class="mt-6 p-4 bg-leaf-50 rounded-xl text-sm text-leaf-700 leading-relaxed">
+      <p class="font-medium mb-1">🌿 你的下一步</p>
+      <p>如果你对这些内容很有共鸣，欢迎关注 Terra塔粒，获取更多植物生活方式内容、饮食建议和社群陪伴。</p>
+    </div>`;
+
+  document.getElementById('result-body').innerHTML = bodyHTML;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartTest() {
+  currentQ = 0;
+  answers = {};
+  document.getElementById('screen-result').classList.add('hidden');
+  document.getElementById('screen-intro').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
